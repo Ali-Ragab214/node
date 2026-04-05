@@ -15,9 +15,12 @@ export const registerService = async ({
   }
 
   // Validate role
-  const validRoles = ["user", "admin"];
+  const validRoles = ["user", "author", "admin"];
   if (!validRoles.includes(role)) {
-    throw new HttpError(400, "Invalid role. Must be 'user' or 'admin'");
+    throw new HttpError(
+      400,
+      "Invalid role. Must be 'user', 'author', or 'admin'",
+    );
   }
 
   const hashed = await bcrypt.hash(password, 10);

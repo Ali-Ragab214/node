@@ -13,7 +13,8 @@ const user_Schema = new mongoose.Schema(
       match: /^[^\s@]+@[^\s@]+\.[^\s@]+$/,
     },
     password: { type: String, required: true },
-    role: { type: String, enum: ["user", "admin"], default: "user" },
+    role: { type: String, enum: ["user", "author", "admin"], default: "user" },
+    balance: { type: Number, default: 0, min: 0 },
   },
   { timestamps: true },
 );

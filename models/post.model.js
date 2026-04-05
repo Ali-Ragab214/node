@@ -13,4 +13,21 @@ const post_Schema = new mongoose.Schema(
 
   { timestamps: true },
 );
+
+// Virtual field to get full image URL
+post_Schema.virtual("imageUrl").get(function () {
+  if (!this.image) return null;
+
+  // Check if it's already a full URL
+  if (this.image.startsWith("http")) {
+    return this.image;
+  }
+
+  // Construct full URL for uploaded files
+  return `/uploads/${this.image}`;
+});
+
+// Include virtuals in JSON responses
+post_Schema.set("toJSON", { virtuals: true });
+
 export default mongoose.model("Post", post_Schema, "post");

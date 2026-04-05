@@ -1,6 +1,12 @@
 import Post from "../models/post.model.js";
 import slugify from "slugify";
 import HttpError from "../utils/HttpError.js";
+import fs from "fs";
+import path from "path";
+import { fileURLToPath } from "url";
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 export const createPostService = async (
   postData,
@@ -30,11 +36,18 @@ export const createPostService = async (
       isPublished = true;
     }
 
+    // Parse tags if it comes as a comma-separated string from form-data
+    let parsedTags = [];
+    if (tags) {
+      parsedTags =
+        typeof tags === "string" ? tags.split(",").map((t) => t.trim()) : tags;
+    }
+
     const post = new Post({
       title,
       content,
       slug,
-      tags: tags || [],
+      tags: parsedTags,
       author: userId,
       published: isPublished,
       image: imageFile ? imageFile.filename : null,
@@ -123,7 +136,15 @@ export const updatePostService = async (
     }
 
     if (content) post.content = content;
-    if (tags) post.tags = tags;
+
+    // Handle tags safely (even if submitted as string from form-data)
+    if (tags) {
+      if (typeof tags === "string") {
+        post.tags = tags.split(",").map((tag) => tag.trim());
+      } else if (Array.isArray(tags)) {
+        post.tags = tags;
+      }
+    }
 
     // Only admins can publish/unpublish posts
     if (userRole === "admin" && published !== undefined) {
@@ -132,6 +153,13 @@ export const updatePostService = async (
 
     // Update image if new one is provided
     if (imageFile) {
+      // If post already has an image, delete the old file
+      if (post.image) {
+        const oldImagePath = path.join(__dirname, "../uploads", post.image);
+        if (fs.existsSync(oldImagePath)) {
+          fs.unlinkSync(oldImagePath);
+        }
+      }
       post.image = imageFile.filename;
     }
 
@@ -153,6 +181,14 @@ export const deletePostService = async (postId, userId, userRole) => {
     // Check if user is author or admin
     if (post.author.toString() !== userId && userRole !== "admin") {
       throw new HttpError(403, "You are not authorized to delete this post");
+    }
+
+    // Delete associated image file
+    if (post.image) {
+      const imagePath = path.join(__dirname, "../uploads", post.image);
+      if (fs.existsSync(imagePath)) {
+        fs.unlinkSync(imagePath);
+      }
     }
 
     await Post.findByIdAndDelete(postId);
