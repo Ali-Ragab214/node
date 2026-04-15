@@ -4,6 +4,7 @@ import {
   getPostBySlugService,
   updatePostService,
   deletePostService,
+  getTotalUserBalance,
 } from "../services/post.service.js";
 import HttpError from "../utils/HttpError.js";
 
@@ -67,8 +68,33 @@ export const getAllPostsAdmin = async (req, res, next) => {
     }
 
     const posts = await getAllPostsService(filters, true); // true = show all
+
+    // Get total user balance
+    const totalBalance = await getTotalUserBalance();
+
     res.status(200).json({
       message: "All posts retrieved successfully",
+      count: posts.length,
+      posts,
+      stats: {
+        totalUserBalance: totalBalance,
+        totalPosts: posts.length,
+      },
+    });
+  } catch (err) {
+    next(err);
+  }
+};
+
+// Get all posts for a specific user (author)
+export const getUserPosts = async (req, res, next) => {
+  try {
+    const filters = { author: req.user.id };
+
+    // Author can see all their own posts regardless of published status
+    const posts = await getAllPostsService(filters, true); // true = show all
+    res.status(200).json({
+      message: "User posts retrieved successfully",
       count: posts.length,
       posts,
     });

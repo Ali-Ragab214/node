@@ -50,7 +50,7 @@ export const loginService = async ({ email, password }) => {
     { id: user._id, role: user.role },
     process.env.JWT_SECRET,
     {
-      expiresIn: "15m",
+      expiresIn: "1h",
     },
   );
   // 2) ReFresh Token
@@ -110,7 +110,7 @@ export const refreshTokenService = async (refreshToken) => {
     { id: payload.id, role: payload.role },
     process.env.JWT_SECRET,
     {
-      expiresIn: "15m",
+      expiresIn: "1h",
     },
   );
   // Create new refresh token

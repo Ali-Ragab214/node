@@ -1,4 +1,5 @@
 import Post from "../models/post.model.js";
+import User from "../models/user.model.js";
 import slugify from "slugify";
 import HttpError from "../utils/HttpError.js";
 import fs from "fs";
@@ -30,10 +31,14 @@ export const createPostService = async (
       throw new HttpError(400, "A post with this title already exists");
     }
 
-    // Only admins can publish posts, users' posts default to unpublished
+    // Admins and authors can publish posts
     let isPublished = false;
-    if (userRole === "admin" && (published === true || published === "true")) {
-      isPublished = true;
+    if (userRole === "admin" || userRole === "author") {
+      // Default to true for authors/admins unless explicitly set to false
+      isPublished =
+        published !== undefined
+          ? published === true || published === "true"
+          : true;
     }
 
     // Parse tags if it comes as a comma-separated string from form-data
@@ -146,8 +151,11 @@ export const updatePostService = async (
       }
     }
 
-    // Only admins can publish/unpublish posts
-    if (userRole === "admin" && published !== undefined) {
+    // Admins and authors can publish/unpublish posts
+    if (
+      (userRole === "admin" || userRole === "author") &&
+      published !== undefined
+    ) {
       post.published = published === true || published === "true";
     }
 
@@ -194,6 +202,41 @@ export const deletePostService = async (postId, userId, userRole) => {
     await Post.findByIdAndDelete(postId);
     return { message: "Post deleted successfully" };
   } catch (err) {
+    throw err;
+  }
+};
+
+/**
+ * Get total balance from all users
+ */
+export const getTotalUserBalance = async () => {
+  try {
+    const result = await User.aggregate([
+      {
+        $group: {
+          _id: null,
+          totalBalance: { $sum: "$balance" },
+          userCount: { $sum: 1 },
+          avgBalance: { $avg: "$balance" },
+        },
+      },
+    ]);
+
+    if (result.length === 0) {
+      return {
+        totalBalance: 0,
+        userCount: 0,
+        avgBalance: 0,
+      };
+    }
+
+    return {
+      totalBalance: result[0].totalBalance || 0,
+      userCount: result[0].userCount || 0,
+      avgBalance: Math.round(result[0].avgBalance || 0),
+    };
+  } catch (err) {
+    console.error("Error calculating total user balance:", err);
     throw err;
   }
 };

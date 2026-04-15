@@ -18,3 +18,4 @@ export const roleAuth = (...allowedRoles) => {
 // Specific role middlewares
 export const adminOnly = roleAuth("admin");
 export const userOnly = roleAuth("user", "admin"); // Admin can access user routes
+export const authorOnly = roleAuth("author", "admin");
